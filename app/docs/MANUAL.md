@@ -43,7 +43,7 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
   enters the upper half of its own range — those are the triggers. The marker on the right edge is
   the CV right now.
 - **Scope row labels**: LFO1 and LFO2 rates in Hz, and the TRIG count since power-on.
-- **Bottom**: the SCALE in use, the OCTave offset, the GATE (HIGH while the CV is positive), the
+- **Bottom**: the SCALE in use, the OCTave offset, the GATE rule and its state (HIGH/LOW), the
   SYNTH state, and the seven knob names. A knob's name lights for a moment after you turn it.
 
 ---
@@ -57,6 +57,7 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 | K3 | LFO2 rate, 0.1–20.0 Hz |
 | K4 | LFO2 amount, 0–100% |
 | SELECT | the scale: CHROM, MAJOR, MINOR, PENT |
+| ALGO | the gate rule: ANY, UPPER or TOP (see below) |
 | PRESET | the base octave, -2 to +2 |
 | OCT- / OCT+ | the same base octave, by step |
 | PLAY | run or stop the LFOs |
@@ -66,9 +67,13 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 | the keys | light on the screen (sound comes from the internal synth or the MIDI out) |
 
 The CV is the two 0–5 V squares summed, 0–10 V, spanning two octaves of the chosen scale from the
-base note. Where the summed CV sits picks the degree. The gate fires while the sum is in the upper
-half of its own range: with the amounts equal that is the both-high plateau (the sketch's dots);
-once the amounts differ, the louder LFO's high counts too.
+base note. Where the summed CV sits picks the degree. The gate rule is on ALGO:
+
+- **ANY** — either LFO high. The loosest gate; long notes.
+- **UPPER** — the sum in the upper half of its own range. With the amounts equal that is the
+  both-high plateau; once the amounts differ, the louder LFO's high counts too. (This is also the
+  old bipolar zero-cross rule, same thing seen from the other side.)
+- **TOP** — both LFOs high, the sketch's dots. The strictest gate; short notes.
 
 ---
 

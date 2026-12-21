@@ -19,6 +19,9 @@ CHROM	chromatic
 MAJOR	major
 MINOR	minor
 PENT	pentatonic
+ANY	any
+UPPER	upper
+TOP	top
 SELECT	select
 ALGO	algo
 PRESET	preset

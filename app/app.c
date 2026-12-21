@@ -8,13 +8,20 @@
 #include "fastmath.h"
 #include "mi/gm_braids.h"
 
-#define SET_MAGIC 0x434D4D5Au            /* "CMMZ": the settings record; another magic loads defaults */
+/* gate rules, ALGO selects. UPPER is the 0.3 rule (sum in the upper half of its own range,
+ * which is exactly the old bipolar zero-cross); TOP is the sketch's dots (both LFOs high);
+ * ANY is the loosest (either LFO high). */
+enum { GATE_ANY = 0, GATE_UPPER = 1, GATE_TOP = 2, GATE_N };
+static const char *const GATE_NAME[GATE_N] = {"ANY", "UPPER", "TOP"};
+
+#define SET_MAGIC 0x434D4D34u            /* "CMM4": the settings record; another magic loads defaults */
 typedef struct {
     uint32_t magic;
     int8_t octave;                       /* base octave offset, -2 .. +2 */
     uint8_t scale;                       /* index into SCALE_NAME */
     uint8_t run;                         /* 1: LFOs running (PLAY) */
     uint8_t synth;                       /* 1: internal Braids monitor on (EDIT) */
+    uint8_t gmode;                       /* gate rule, GATE_* */
     uint8_t rsv[1];
 } settings_t;
 static settings_t set;
@@ -101,6 +108,7 @@ static void engine_reset(void)
 /* the internal monitor: one Braids voice rendered into these, gated by a simple amp envelope */
 static float mon_l[APP_BLOCK], mon_r[APP_BLOCK];
 static float amp;
+static float last_u1, last_u2;             /* LFO levels at the last sample, for a stopped gate rule */
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
@@ -115,18 +123,28 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     if (set.synth)
         gm_braids_render(0, mon_l, mon_r, (int)n);
     for (i = 0; i < n; i++) {
-        float cv, s, sum_v;
+        float cv, s, sum_v, u1, u2;
         if (set.run) {
-            sum_v = lfo_step(&lfo[0], sr) + lfo_step(&lfo[1], sr);   /* 0..10 V */
-            cv = sum_v * 0.1f;                                       /* 0..1 */
+            u1 = lfo_step(&lfo[0], sr);
+            u2 = lfo_step(&lfo[1], sr);
+            sum_v = u1 + u2;                                       /* 0..10 V */
+            cv = sum_v * 0.1f;                                     /* 0..1 */
+            last_u1 = u1;
+            last_u2 = u2;
         } else {
             cv = cv_now;
             sum_v = cv * 10.0f;
+            u1 = last_u1;
+            u2 = last_u2;
         }
         cv_now = cv;
-        /* gate: the sum in the upper half of its own range — both LFOs high, or the
-         * louder one alone once the amounts differ */
-        gate_now = (sum_v > 2.5f * (lfo[0].amount + lfo[1].amount)) ? 1u : 0u;
+        /* gate rule, ALGO selects */
+        if (set.gmode == GATE_ANY)
+            gate_now = (sum_v > 0.0f) ? 1u : 0u;
+        else if (set.gmode == GATE_TOP)
+            gate_now = (u1 > 0.0f && u2 > 0.0f) ? 1u : 0u;
+        else
+            gate_now = (sum_v > 2.5f * (lfo[0].amount + lfo[1].amount)) ? 1u : 0u;
         if (gate_now && !prev_gate) {                          /* rising edge: trigger */
             cv_note = quantise(cv);
             trig_count++;
@@ -163,6 +181,7 @@ static void settings_defaults(void)
     set.scale = 1;                           /* major */
     set.run = 1;
     set.synth = 1;                           /* internal monitor on by default */
+    set.gmode = GATE_UPPER;
     lfo[0].rate = 2.0f;
     lfo[0].amount = 1.0f;
     lfo[1].rate = 3.0f;
@@ -172,7 +191,8 @@ static void settings_defaults(void)
 static void settings_load(void)
 {
     int loaded = plat_store_load(OBJ_SETTINGS, &set, sizeof set) == (int)sizeof set && set.magic == SET_MAGIC
-                 && set.octave >= -2 && set.octave <= 2 && set.scale < N_SCALES && set.synth <= 1;
+                 && set.octave >= -2 && set.octave <= 2 && set.scale < N_SCALES && set.synth <= 1
+                 && set.gmode < GATE_N;
     if (!loaded)
         settings_defaults();          /* run defaults to 1 (running) */
 }
@@ -341,6 +361,13 @@ static void input(void)
             set_dirty = 1;
             int_text(set.octave, t);
             app_say("OCT", t);
+        } else if (k == EN_ALGO) {                              /* gate rule */
+            int gm = (int)((set.gmode + e) % GATE_N);
+            if (gm < 0)
+                gm += GATE_N;
+            set.gmode = (uint8_t)gm;
+            set_dirty = 1;
+            app_say("GATE", GATE_NAME[set.gmode]);
         } else if (k == EN_K1) {                                /* LFO1 rate */
             float r = lfo[0].rate + (float)e * 0.25f;
             lfo[0].rate = fm_clampf(r, 0.1f, 20.0f);
@@ -396,7 +423,13 @@ static void draw_scope(void)
         float s1 = (p1 - (float)(int)p1 < 0.5f ? 5.0f : 0.0f) * lfo[0].amount;
         float s2 = (p2 - (float)(int)p2 < 0.5f ? 5.0f : 0.0f) * lfo[1].amount;
         float sum = s1 + s2;                          /* 0..10 V */
-        int pos = sum > half;
+        int pos;
+        if (set.gmode == GATE_ANY)
+            pos = (sum > 0.0f);
+        else if (set.gmode == GATE_TOP)
+            pos = (s1 > 0.0f && s2 > 0.0f);
+        else
+            pos = (sum > half);
         int32_t y1 = BOT - (int32_t)(s1 * 0.1f * (float)SPAN);
         int32_t y2 = BOT - (int32_t)(s2 * 0.1f * (float)SPAN);
         int32_t ys = BOT - (int32_t)(sum * 0.1f * (float)SPAN);
@@ -462,7 +495,10 @@ static void draw(void)
     cv_text(40, 26, &FONT_XS, t, C_HI);
     cv_text(8, 46, &FONT_XS, "GATE", C_GRAY);
     int g = (int)gate_now;
-    cv_text(56, 46, &FONT_XS, g ? "HIGH" : "LOW", g ? C_HI : C_DIM);
+    char gt[16];
+    text_cat(gt, GATE_NAME[set.gmode % GATE_N]);
+    text_cat(gt, g ? " HIGH" : " LOW");
+    cv_text(56, 46, &FONT_XS, gt, g ? C_HI : C_DIM);
     cv_text(8, 66, &FONT_XS, "SYNTH", C_GRAY);
     cv_text(56, 66, &FONT_XS, set.synth ? "ON" : "OFF", set.synth ? C_HI : C_DIM);
     int i;
@@ -532,6 +568,8 @@ int app_expect(const char *what, int *got)
         *got = set.run;
     else if (!strcmp(what, "synth"))
         *got = set.synth;
+    else if (!strcmp(what, "gmode"))
+        *got = set.gmode;
     else if (!strcmp(what, "gate"))
         *got = (int)gate_now;
     else if (!strcmp(what, "note"))
