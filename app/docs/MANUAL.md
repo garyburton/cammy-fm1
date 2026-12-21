@@ -1,13 +1,11 @@
-# TEMPLATE
+# CAMMY
 
-TEMPLATE is the smallest complete firmware for the M-VAVE FM-1, and it's made to be copied. As you use a control,
-its name shows on the screen. The keys play a simple voice with velocity and pressure, and a few controls do
-something: they set the octave, the wave and the volume, and save your settings. MIDI goes out over USB and
-Bluetooth. Like a finished firmware, it installs, updates, runs in the browser and speaks to a screen reader.
+CAMMY is a generative MIDI controller for the M-VAVE FM-1. Two square-wave LFOs are summed into a
+CV; the CV is quantised to a selectable scale to pick a pitch, and the gate fires while the CV is
+positive. Note and gate go out over USB-MIDI, so CAMMY can play your DAW or synth on its own — or
+you can steer the LFOs live and shape the sequence as it runs.
 
-This manual is an example too. Copy it with the template and write your own firmware's manual from it.
-
-![The TEMPLATE screen at rest: the name at the top, the 14 buttons in four rows, the seven knobs with their counts, the keys, then OCT +0, PRESET SINE, VOL 50%](img/screen-ready.png "TEMPLATE at rest")
+![CAMMY at rest: the name and RUN at the top, the scope with the two square LFOs and their summed CV, then SCALE, OCT, GATE and the knob names](img/screen-ready.png "CAMMY at rest")
 
 ---
 
@@ -17,38 +15,35 @@ This manual is an example too. Copy it with the template and write your own firm
 2. The screen
 3. Controls
 4. Saving
-5. MIDI and audio
-6. The screen reader
-7. Troubleshooting
+5. MIDI
+6. Troubleshooting
 
 ---
 
 ## 1. Install
 
-To try it first, open the emulator. It runs the same code in your browser, with sound, and you can play it with a
-mouse, a touch screen or your computer keyboard.
+To try it first, open the emulator. It runs the same code in your browser, with sound.
 
-To install it from the browser, use Chrome or Edge. Connect the FM-1 by USB, open the installer and press Install.
-The browser asks once to allow MIDI, so allow it. Don't unplug the cable while it writes.
+To install it from the browser, use Chrome or Edge. Connect the FM-1 by USB, open the installer and
+press Install. The browser asks once to allow MIDI, so allow it. Don't unplug the cable while it
+writes.
 
-To install it from a terminal, run `python3 tools/fm1_install.py template-VERSION.fwsc`.
+To install it from a terminal, run `python3 tools/fm1_install.py cammy-VERSION.fwsc`.
 
-To go back to the stock firmware, use the installer's last section, which writes M-VAVE's own firmware back. You
-can recover an FM-1 that doesn't start, too. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
+To go back to the stock firmware, use the installer's last section, which writes M-VAVE's own
+firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 
 ---
 
 ## 2. The screen
 
-![TEMPLATE while a key is held: C4 in the header with V 90 P 64, FX lit among the buttons, K3 at 3, the key filled on the keyboard](img/screen-playing.png "A key held, FX pressed, K3 turned")
-
-| Part | What it shows |
-| --- | --- |
-| Header | The name, and BLE, which lights while a computer or tablet is connected over Bluetooth. While you play a key, it shows the note, the velocity it landed at (V) and how hard you're pressing it (P). After a change, a message shows here for a moment. |
-| Buttons | All 14, by their names. A button lights while you hold it. |
-| Knobs | The seven encoders, each with a count of its turns. A knob lights for a moment as you turn it. |
-| Keys | The 27 keys, black above white. A held key fills up to its velocity, and white over that shows its pressure. |
-| Bottom line | The octave, the wave (on PRESET) and the volume (MASTER). |
+- **Top row**: the name, RUN or STOP, and the note the gate is holding (or will fire next).
+- **The scope**: the two square LFOs (amber LFO1, white LFO2) and their summed CV stepping between
+  them. A dot marks each place where the sum crosses into positive — those are the triggers. The
+  marker on the right edge is the CV right now.
+- **Scope row labels**: LFO1 and LFO2 rates in Hz, and the TRIG count since power-on.
+- **Bottom**: the SCALE in use, the OCTave offset, the GATE (HIGH while the CV is positive), and
+  the seven knob names. A knob's name lights for a moment after you turn it.
 
 ---
 
@@ -56,74 +51,45 @@ can recover an FM-1 that doesn't start, too. For details, see felucca-bsp's `too
 
 | Control | What it does |
 | --- | --- |
-| Keys | Play the voice, louder the harder they land. Each key also sends its note with its velocity over USB and Bluetooth, on channel 1. Press a held key harder to send aftertouch. The last key you pressed is the one that sounds. |
-| OCT− · OCT+ | Set the octave, from −2 to +2. |
-| PRESET | Picks the wave: sine or triangle. |
-| MASTER | Sets the volume. |
-| SAVE | Saves the octave, the wave and whether Bluetooth is on or off. SAVE lights while there's something to save. |
-| REC | Press it to find and connect a Bluetooth MIDI device. Hold it for a second to switch Bluetooth off or on. For details, see MIDI and audio. |
-| Every other button and knob | Shows its name on the screen, and does nothing else. This is where you wire up your own firmware. |
+| K1 | LFO1 rate, 0.1–20.0 Hz |
+| K2 | LFO1 amount, 0–100% |
+| K3 | LFO2 rate, 0.1–20.0 Hz |
+| K4 | LFO2 amount, 0–100% |
+| SELECT | the scale: CHROM, MAJOR, MINOR, PENT |
+| PRESET | the base octave, -2 to +2 |
+| OCT- / OCT+ | the same base octave, by step |
+| PLAY | run or stop the LFOs |
+| GLO | reset both LFOs' phase |
+| SAVE | store the settings |
+| the keys | a local square monitor of the gated note |
+
+The CV spans two octaves of the chosen scale, from the base note. Where the summed CV sits picks
+the degree; the gate is the sign of the sum.
 
 ---
 
 ## 4. Saving
 
-Press SAVE to keep the octave, the wave and whether Bluetooth is on. They come back the next time the FM-1 starts. SAVE stays lit while
-there are changes to save.
-
-![After OCT+ and PRESET: OCT +1 and PRESET TRIANGLE, SAVE waiting](img/screen-settings.png "OCT+ and PRESET changed, not saved yet")
+Changes mark SAVE lit. Press SAVE to store them; they come back at the next power-on. The saved
+settings can also be kept as a file by the companion services.
 
 ---
 
-## 5. MIDI and audio
+## 5. MIDI
 
-MIDI comes in over USB, Bluetooth and the TRS jack. A note on any channel plays the voice, and a note off releases
-it. The keys send notes with their velocity, and poly aftertouch, out over USB and Bluetooth.
+The FM-1 has no MIDI out jack — the TRS port is in only — but it sends MIDI over USB, and CAMMY
+uses that: on each trigger a note-on (channel 1, velocity 100) with the quantised pitch, and a
+note-off when the CV falls back negative. Point your DAW or synth at the FM-1's MIDI port and it
+plays itself.
 
-Over Bluetooth, TEMPLATE shows up as "FM-1". On a Mac, open Audio MIDI Setup, choose Window > Show MIDI Studio,
-click the Bluetooth button, then click Connect next to FM-1. On an iPad or iPhone, connect from a music app's
-Bluetooth MIDI settings.
-
-To switch Bluetooth off, hold REC for a second. The screen says BLUETOOTH OFF, and the FM-1 stops advertising and
-drops any connection. Hold REC again to switch it back on. To keep your choice for the next time the FM-1 starts,
-press SAVE.
-
-To connect TEMPLATE to a Bluetooth MIDI device, such as a keyboard or a controller, first put the device in its
-pairing or advertising mode. Then press REC, and the screen says BLE SCANNING. Turn ALGORITHM to pick the device
-by its name, and press REC again to connect. DEV in the header lights while it's connected, and the bottom line
-shows the last message it sent. To disconnect, press REC once more.
-
-The keys sense how hard you play them, with no change to the FM-1. The 20 lowest keys
-(F3 to C5) give velocity and pressure. The top seven give velocity only.
-
-Over the USB cable, the FM-1 is also a sound card. Your computer can record what it plays from an input named
-"TEMPLATE FM-1". It can also play through the FM-1: choose "TEMPLATE FM-1" as the output, and you'll hear it from
-the FM-1's speaker and headphones, mixed with the FM-1's own sound, at MASTER's volume.
+The keys also sound a local monitor through the FM-1's output while the gate is high.
 
 ---
 
-## 6. The screen reader
+## 6. Troubleshooting
 
-TEMPLATE tells a screen reader what's on its screen, through the
-[FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/). When the reader starts listening, it hears the
-name and the settings, and then each change as it happens. The emulator does the same, with your own screen
-reader or with its built-in voice.
-
----
-
-## 7. Troubleshooting
-
-If you hear no sound, turn MASTER up. The voice plays only while you hold a key.
-
-If the installer doesn't find the FM-1, use Chrome or Edge, and allow MIDI when the browser asks. Close any other
-programs that use the FM-1's MIDI port.
-
-If the FM-1 doesn't start after an install, it starts in SAFE MODE after two failed starts. There's no sound, but
-USB works, so the web installer can reach it. Install again, or put the stock firmware back from the same page.
-Press PLAY to try starting the firmware again. If even safe mode fails twice, the FM-1 drops into the chip's own
-update mode.
-
-To put the FM-1 in update mode, hold REC while you switch it on. If you installed m-bootloader with the web
-installer, the installer can reach the FM-1 from there, and holding PLAY instead opens m-bootloader's recovery
-menu. Without m-bootloader, REC starts the chip's own update mode, which only the rescue can reach. For details,
-see felucca-bsp's `tools/fm1_rescue.sh`.
+- **No notes out**: check RUN is lit in the top row, and that your DAW is listening on the FM-1's
+  USB-MIDI port.
+- **Nothing moves**: GLO resets the phase; if the LFOs are at amount 0 the sum never leaves zero,
+  so raise K2/K4.
+- **The sequence is too fast or slow**: the rates are in Hz on the scope row; K1/K3 step by 0.25.

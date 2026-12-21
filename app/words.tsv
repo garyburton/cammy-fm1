@@ -1,6 +1,26 @@
 # SPDX-License-Identifier: MPL-2.0
-# The template's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
-# url: https://charlesvestal.github.io/fm1-base/words/
-TEMPLATE	template
-K1 OCTAVE	knob 1, octave
-K2 WAVE	knob 2, wave
+# Cammy's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
+CAMMY	cammy
+RUN	running
+STOP	stopped
+LFO1	L F O one
+LFO2	L F O two
+RATE	rate
+AMT	amount
+SCALE	scale
+OCT	octave
+GATE	gate
+HIGH	high
+LOW	low
+TRIG	triggers
+CHROM	chromatic
+MAJOR	major
+MINOR	minor
+PENT	pentatonic
+SELECT	select
+ALGO	algo
+PRESET	preset
+K1	knob 1
+K2	knob 2
+K3	knob 3
+K4	knob 4

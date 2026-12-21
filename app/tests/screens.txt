@@ -1,16 +1,12 @@
-# The manual's screenshots (template/docs/img): tools/build.py template --host, then
-#   template/build/host/template_host template/tests/screens.txt template/docs/img
-wait 900
+# Cammy's manual screenshots (cammy/docs/img):
+#   cammy/build/host/cammy_host cammy/tests/screens.txt cammy/docs/img
+wait 400
 shot screen-ready.png
-key 7 down 90 50
-press FX
-turn K3 3
-wait 1400
+turn K1 2
+turn K4 -1
+wait 600
 shot screen-playing.png
-release FX
-key 7 up
-tap OCT+
-wait 30
-turn PRESET 1
+turn SELECT 1
+tap SAVE
 wait 30
 shot screen-settings.png
