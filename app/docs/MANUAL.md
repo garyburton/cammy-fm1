@@ -58,8 +58,8 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 | K4 | LFO2 amount, 0–100% |
 | SELECT | the scale: CHROM, MAJOR, MINOR, PENT |
 | ALGO | the gate rule: ANY, UPPER or TOP (see below) |
-| PRESET | the base octave, -2 to +2 |
-| OCT- / OCT+ | the same base octave, by step |
+| PRESET | the note spread: 0–3 extra octaves scattered per trigger (see below) |
+| OCT- / OCT+ | the base octave, -2 to +2 |
 | PLAY | run or stop the LFOs |
 | EDIT | the internal synth on or off (its LED lit while on) |
 | GLO | reset both LFOs' phase |
@@ -74,6 +74,12 @@ base note. Where the summed CV sits picks the degree. The gate rule is on ALGO:
   both-high plateau; once the amounts differ, the louder LFO's high counts too. (This is also the
   old bipolar zero-cross rule, same thing seen from the other side.)
 - **TOP** — both LFOs high, the sketch's dots. The strictest gate; short notes.
+
+Two square waves only make four summed levels, so on their own the CV picks just four pitches and
+the sequence can sound like a couple of notes on repeat. The **spread** (PRESET, 0–3) scatters
+each trigger over that many extra octaves at random, so repeated triggers land on different
+notes and the range opens up. 0 is the plain four-pitch behaviour; OCT- / OCT+ move the whole
+range's base.
 
 ---
 

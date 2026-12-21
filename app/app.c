@@ -14,7 +14,7 @@
 enum { GATE_ANY = 0, GATE_UPPER = 1, GATE_TOP = 2, GATE_N };
 static const char *const GATE_NAME[GATE_N] = {"ANY", "UPPER", "TOP"};
 
-#define SET_MAGIC 0x434D4D34u            /* "CMM4": the settings record; another magic loads defaults */
+#define SET_MAGIC 0x434D4D35u            /* "CMM5": the settings record; another magic loads defaults */
 typedef struct {
     uint32_t magic;
     int8_t octave;                       /* base octave offset, -2 .. +2 */
@@ -22,6 +22,7 @@ typedef struct {
     uint8_t run;                         /* 1: LFOs running (PLAY) */
     uint8_t synth;                       /* 1: internal Braids monitor on (EDIT) */
     uint8_t gmode;                       /* gate rule, GATE_* */
+    uint8_t spread;                      /* 0..3 extra octaves scattered per trigger */
     uint8_t rsv[1];
 } settings_t;
 static settings_t set;
@@ -110,6 +111,16 @@ static float mon_l[APP_BLOCK], mon_r[APP_BLOCK];
 static float amp;
 static float last_u1, last_u2;             /* LFO levels at the last sample, for a stopped gate rule */
 
+/* xorshift32: the generative scatter, so repeated triggers don't land on the same pitch */
+static uint32_t cammy_rng = 0x12345678u;
+static uint32_t cammy_rnd(void)
+{
+    cammy_rng ^= cammy_rng << 13;
+    cammy_rng ^= cammy_rng >> 17;
+    cammy_rng ^= cammy_rng << 5;
+    return cammy_rng;
+}
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i;
@@ -147,6 +158,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             gate_now = (sum_v > 2.5f * (lfo[0].amount + lfo[1].amount)) ? 1u : 0u;
         if (gate_now && !prev_gate) {                          /* rising edge: trigger */
             cv_note = quantise(cv);
+            if (set.spread)                                    /* scatter extra octaves per trigger */
+                cv_note += 12 * (int32_t)(cammy_rnd() % (uint32_t)(set.spread + 1));
             trig_count++;
             /* note on over USB-MIDI (CIN 9 note-on, channel 0) */
             plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)cv_note << 16 | 100u << 24, TO_USB);
@@ -182,6 +195,7 @@ static void settings_defaults(void)
     set.run = 1;
     set.synth = 1;                           /* internal monitor on by default */
     set.gmode = GATE_UPPER;
+    set.spread = 2;                      /* scatter a couple of octaves by default */
     lfo[0].rate = 2.0f;
     lfo[0].amount = 1.0f;
     lfo[1].rate = 3.0f;
@@ -192,7 +206,7 @@ static void settings_load(void)
 {
     int loaded = plat_store_load(OBJ_SETTINGS, &set, sizeof set) == (int)sizeof set && set.magic == SET_MAGIC
                  && set.octave >= -2 && set.octave <= 2 && set.scale < N_SCALES && set.synth <= 1
-                 && set.gmode < GATE_N;
+                 && set.gmode < GATE_N && set.spread <= 3;
     if (!loaded)
         settings_defaults();          /* run defaults to 1 (running) */
 }
@@ -355,12 +369,12 @@ static void input(void)
             set.scale = (uint8_t)s;
             set_dirty = 1;
             app_say("SCALE", SCALE_NAME[set.scale]);
-        } else if (k == EN_PRESET) {                            /* base octave */
-            int32_t o = clamp(set.octave + e, -2, 2);
-            set.octave = (int8_t)o;
+        } else if (k == EN_PRESET) {                            /* note spread, extra octaves */
+            int32_t sp = clamp(set.spread + e, 0, 3);
+            set.spread = (uint8_t)sp;
             set_dirty = 1;
-            int_text(set.octave, t);
-            app_say("OCT", t);
+            int_text(set.spread, t);
+            app_say("SPREAD", t);
         } else if (k == EN_ALGO) {                              /* gate rule */
             int gm = (int)((set.gmode + e) % GATE_N);
             if (gm < 0)
@@ -493,6 +507,9 @@ static void draw(void)
     cv_text(8, 26, &FONT_XS, "OCT", C_GRAY);
     int_text(set.octave, t);
     cv_text(40, 26, &FONT_XS, t, C_HI);
+    cv_text(64, 26, &FONT_XS, "SPRD", C_GRAY);
+    int_text(set.spread, t);
+    cv_text(96, 26, &FONT_XS, t, C_HI);
     cv_text(8, 46, &FONT_XS, "GATE", C_GRAY);
     int g = (int)gate_now;
     char gt[16];
@@ -570,6 +587,8 @@ int app_expect(const char *what, int *got)
         *got = set.synth;
     else if (!strcmp(what, "gmode"))
         *got = set.gmode;
+    else if (!strcmp(what, "spread"))
+        *got = set.spread;
     else if (!strcmp(what, "gate"))
         *got = (int)gate_now;
     else if (!strcmp(what, "note"))

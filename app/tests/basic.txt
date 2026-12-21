@@ -22,6 +22,15 @@ expect gmode 0
 turn ALGO 1
 wait 30
 expect gmode 1
+turn PRESET 1
+wait 30
+expect spread 3
+turn PRESET -3
+wait 30
+expect spread 0
+turn PRESET 2
+wait 30
+expect spread 2
 turn SELECT 1
 wait 30
 expect scale 2
