@@ -1,8 +1,8 @@
 # CAMMY
 
-CAMMY is a generative MIDI controller for the M-VAVE FM-1: two square-wave LFOs are summed into a
-CV, the CV is quantised to a selectable scale, and the positive CV fires the gate — note and gate
-go out over USB-MIDI to your DAW or synth.
+CAMMY is a generative MIDI controller for the M-VAVE FM-1: two square-wave LFOs sit at 0–5 V each
+and sum to 0–10 V; the summed CV is quantised to a selectable scale, and the gate fires while the
+sum is in the upper half of its range — note and gate go out over USB-MIDI to your DAW or synth.
 
 ![CAMMY while running: the two square LFO traces and their summed CV with a trigger dot on the positive plateau](manual/img/screen-playing.png "CAMMY on the FM-1's screen")
 

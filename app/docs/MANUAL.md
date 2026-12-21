@@ -38,9 +38,10 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 ## 2. The screen
 
 - **Top row**: the name, RUN or STOP, and the note the gate is holding (or will fire next).
-- **The scope**: the two square LFOs (amber LFO1, white LFO2) and their summed CV stepping between
-  them. A dot marks each place where the sum crosses into positive — those are the triggers. The
-  marker on the right edge is the CV right now.
+- **The scope**: the two square LFOs (amber LFO1, white LFO2), each sitting 0–5 V, and their summed
+  0–10 V CV stepping between them; 0 V is the bottom line. A dot marks each place where the sum
+  enters the upper half of its own range — those are the triggers. The marker on the right edge is
+  the CV right now.
 - **Scope row labels**: LFO1 and LFO2 rates in Hz, and the TRIG count since power-on.
 - **Bottom**: the SCALE in use, the OCTave offset, the GATE (HIGH while the CV is positive), the
   SYNTH state, and the seven knob names. A knob's name lights for a moment after you turn it.
@@ -64,8 +65,10 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 | SAVE | store the settings |
 | the keys | light on the screen (sound comes from the internal synth or the MIDI out) |
 
-The CV spans two octaves of the chosen scale, from the base note. Where the summed CV sits picks
-the degree; the gate is the sign of the sum.
+The CV is the two 0–5 V squares summed, 0–10 V, spanning two octaves of the chosen scale from the
+base note. Where the summed CV sits picks the degree. The gate fires while the sum is in the upper
+half of its own range: with the amounts equal that is the both-high plateau (the sketch's dots);
+once the amounts differ, the louder LFO's high counts too.
 
 ---
 

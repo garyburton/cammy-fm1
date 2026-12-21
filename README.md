@@ -6,17 +6,18 @@ A **generative MIDI controller** for the [M-VAVE FM-1](https://www.m-vave.com), 
 
 ## The idea
 
-Two **square-wave LFOs** are summed into a single **"CV"** signal. The CV is **quantised to a
-selectable scale** to pick a pitch, and a **gate trigger** is derived from the **positive CV
-position** — every time the sum crosses into positive, a note fires; when it falls back negative,
-the note ends. The result is a self-playing, generative sequence you can steer with the panel,
-sent out as **USB-MIDI** note/gate to a DAW or synth.
+Two **square-wave LFOs** sit at **0–5 V** each and sum to **0–10 V** — that sum is the **CV**. The
+CV is **quantised to a selectable scale** to pick a pitch, and a **gate trigger** is derived from
+the sum's position: while it is in the **upper half of its range** a note fires; when it falls
+back, the note ends. The result is a self-playing, generative sequence you can steer with the
+panel, sent out as **USB-MIDI** note/gate to a DAW or synth — or heard straight off the FM-1
+through one internal Braids voice (EDIT).
 
 ```
 LFO1 (square) ─┐
                ├─ sum ──► CV ──► quantise(scale) ──► note
 LFO2 (square) ─┘         │
-                         └─ CV > 0 ──► gate trigger (note on) / else (note off)
+                         └─ sum in upper half ──► gate trigger (note on) / else (note off)
 ```
 
 The screen shows the two square traces and their summed CV as a scope, with a trigger dot on each
@@ -64,7 +65,7 @@ Verify the engine on the host simulator:
 
 ## Status
 
-v0.1 — two square LFOs → summed CV → scale quantise → positive-CV gate → USB-MIDI notes.
-Host + web + device builds verified. Not yet flashed to hardware.
+v0.3 — two 0–5 V square LFOs → 0–10 V sum → scale quantise → upper-half gate → USB-MIDI notes,
+plus one internal Braids pluck voice (EDIT). Host + web + device builds verified. Not yet flashed.
 
 Built on fm1-base (Charles Vestal) and felucca-bsp. MPL-2.0.

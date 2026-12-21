@@ -45,22 +45,22 @@ static const char *const BTN_NAME[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO
 static const char *const ENC_NAME[NE] = {"SELECT", "ALGO", "PRESET", "K1", "K2", "K3", "K4"};
 
 /* ------------------------------------------------------------------ engine --- */
-/* one square LFO step: advance phase, return +/-1 scaled by amount */
+/* one square LFO step, in volts: 0 or 5.0 * amount (each LFO sits 0-5 V, as on a real CV output) */
 static float lfo_step(lfo_t *l, float sr)
 {
     l->phase += l->rate / sr;
     if (l->phase >= 1.0f)
         l->phase -= 1.0f;
-    return (l->phase < 0.5f ? 1.0f : -1.0f) * l->amount;
+    return (l->phase < 0.5f ? 5.0f : 0.0f) * l->amount;
 }
 
-/* quantise a CV in [-1,1] to a MIDI note within the selected scale, spanning CV_SPAN_SEMI from base */
-static int32_t quantise(float cv)
+/* quantise a CV in [0,1] (0 V .. 10 V summed) to a MIDI note within the selected scale,
+ * spanning CV_SPAN_SEMI from base */
+static int32_t quantise(float u)
 {
     const int8_t *sc = SCALE_TBL[set.scale];
     int len = SCALE_LEN[set.scale];
-    /* map cv [-1,1] onto [0, CV_SPAN_SEMI] semitone range */
-    float t = (cv + 1.0f) * 0.5f;                 /* 0..1 */
+    float t = u;                                       /* 0..1 */
     int semi = (int)(t * (float)CV_SPAN_SEMI + 0.5f);
     if (semi < 0)
         semi = 0;
@@ -94,7 +94,7 @@ static void engine_reset(void)
     lfo[0].phase = 0.0f;
     lfo[1].phase = 0.5f;                         /* offset so they do not lock */
     cv_now = 0.0f;
-    cv_note = quantise(0.0f);
+    cv_note = quantise(0.5f);
     gate_now = 0;
 }
 
@@ -115,16 +115,18 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     if (set.synth)
         gm_braids_render(0, mon_l, mon_r, (int)n);
     for (i = 0; i < n; i++) {
-        float cv, s;
+        float cv, s, sum_v;
         if (set.run) {
-            cv = lfo_step(&lfo[0], sr) + lfo_step(&lfo[1], sr);   /* -2..+2 */
-            cv *= 0.5f;                                              /* -1..+1 */
+            sum_v = lfo_step(&lfo[0], sr) + lfo_step(&lfo[1], sr);   /* 0..10 V */
+            cv = sum_v * 0.1f;                                       /* 0..1 */
         } else {
             cv = cv_now;
+            sum_v = cv * 10.0f;
         }
         cv_now = cv;
-        /* gate: on while positive */
-        gate_now = (cv > 0.0f) ? 1u : 0u;
+        /* gate: the sum in the upper half of its own range — both LFOs high, or the
+         * louder one alone once the amounts differ */
+        gate_now = (sum_v > 2.5f * (lfo[0].amount + lfo[1].amount)) ? 1u : 0u;
         if (gate_now && !prev_gate) {                          /* rising edge: trigger */
             cv_note = quantise(cv);
             trig_count++;
@@ -374,37 +376,45 @@ static void input(void)
 
 void app_input_only(void) { input(); }
 
-/* draw the two square LFOs and their summed CV as a scope, with a trigger dot on each positive-CV plateau
- * (the sketch: red + blue squares summed, yellow dots where the sum is positive) */
+/* draw the two 0-5 V square LFOs and their summed 0-10 V CV as a scope, with a trigger dot
+ * where the sum enters the upper half of its range (the sketch: two squares summed, dots on
+ * the positive plateaus) */
 static void draw_scope(void)
 {
     int32_t x;
-    const int32_t W = 232, X0 = 4, ZERO = 70, AMP = 26;   /* zero line y, half-height in px */
-    /* frame + zero line */
-    cv_rect(X0, 8, W, 84, C_LINE);
-    cv_line(X0, ZERO, X0 + W, ZERO, C_LINE);
-    /* walk the phase window: each LFO is a square; the sum is their average (-1..1) */
+    const int32_t W = 232, X0 = 4, BOT = 88, SPAN = 76;   /* 0 V at BOT, 10 V at BOT-SPAN */
+    const float half = 2.5f * (lfo[0].amount + lfo[1].amount);
     int prev_pos = 0;
+    float prev_sum = 0.0f;
+    /* frame + the 0 V line */
+    cv_rect(X0, 8, W, 84, C_LINE);
+    cv_line(X0, BOT, X0 + W, BOT, C_LINE);
     for (x = 0; x < W; x++) {
         float t = (float)x / (float)W;
         float p1 = lfo[0].phase + t * 2.0f;          /* two cycles of the display window */
         float p2 = lfo[1].phase + t * 2.0f;
-        float s1 = (p1 - (float)(int)p1 < 0.5f ? 1.0f : -1.0f) * lfo[0].amount;
-        float s2 = (p2 - (float)(int)p2 < 0.5f ? 1.0f : -1.0f) * lfo[1].amount;
-        float sum = (s1 + s2) * 0.5f;                /* -1..1 */
-        int pos = sum > 0.0f;
-        /* LFO squares, thin, above/below zero */
-        cv_line(X0 + x, ZERO - (int)(s1 * AMP), X0 + x, ZERO - (int)(s1 * AMP) + (s1 > 0 ? 1 : -1), C_HI);
-        cv_line(X0 + x, ZERO - (int)(s2 * AMP), X0 + x, ZERO - (int)(s2 * AMP) + (s2 > 0 ? 1 : -1), C_WHITE);
+        float s1 = (p1 - (float)(int)p1 < 0.5f ? 5.0f : 0.0f) * lfo[0].amount;
+        float s2 = (p2 - (float)(int)p2 < 0.5f ? 5.0f : 0.0f) * lfo[1].amount;
+        float sum = s1 + s2;                          /* 0..10 V */
+        int pos = sum > half;
+        int32_t y1 = BOT - (int32_t)(s1 * 0.1f * (float)SPAN);
+        int32_t y2 = BOT - (int32_t)(s2 * 0.1f * (float)SPAN);
+        int32_t ys = BOT - (int32_t)(sum * 0.1f * (float)SPAN);
+        int32_t yp = BOT - (int32_t)(prev_sum * 0.1f * (float)SPAN);
+        /* LFO squares, thin, rising from 0 V */
+        cv_line(X0 + x, y1, X0 + x, y1 + 1, C_HI);
+        cv_line(X0 + x, y2, X0 + x, y2 + 1, C_WHITE);
         /* summed CV step */
-        cv_line(X0 + x, ZERO, X0 + x, ZERO - (int)(sum * AMP), prev_pos ? C_GRAY : C_DIM);
-        /* trigger dot where the sum enters positive */
+        cv_line(X0 + x, yp, X0 + x, ys, pos ? C_GRAY : C_DIM);
+        /* trigger dot where the sum enters the upper half */
         if (pos && !prev_pos)
-            cv_rect(X0 + x - 1, ZERO - (int)(sum * AMP) - 3, 3, 3, C_HI);
+            cv_rect(X0 + x - 1, ys - 3, 3, 3, C_HI);
+        prev_sum = sum;
         prev_pos = pos;
     }
-    /* current gate marker on the right edge */
-    cv_rect(X0 + W - 3, ZERO - (int)(cv_now * AMP) - 2, 3, 4, gate_now ? C_HI : C_DIM);
+    /* current CV marker on the right edge */
+    int32_t yc = BOT - (int32_t)(cv_now * 10.0f * 0.1f * (float)SPAN);
+    cv_rect(X0 + W - 3, yc - 2, 3, 4, gate_now ? C_HI : C_DIM);
 }
 
 static void draw(void)
