@@ -1,0 +1,21 @@
+# Cammy build settings (fm1-base tools/build.py)
+name = "CAMMY"
+id_prefix = "FM-1_44"          # verify against Firmware Hub before first public release
+usb_manufacturer = "cammy-fm1"
+usb_product = "CAMMY FM-1"
+o2 = []                        # pure C for v1; add -O2 units later if DSP grows
+words = "words.tsv"
+ble = false                    # v1: USB MIDI out only (BLE MIDI can come later)
+ble_central = false
+companion = true               # the saved settings as a file for a page (app.h APP_FILE_OBJS)
+# the site (tools/make_site.py, tools/publish_site.sh)
+tagline = "Generative square-LFO MIDI controller for the M-VAVE FM-1"
+repo = "https://github.com/garyburton/cammy-fm1"
+licence = "MPL-2.0"
+credits = "Built on fm1-base (Charles Vestal); square-LFO generative CV controller."
+author = "Gary Burton"
+description = "MIDI controller for generative sequences: two square-wave LFOs summed into a CV, quantised to a selectable scale, with a gate trigger derived from the positive CV. Sends note/gate over USB-MIDI."
+tags = ["controller", "generative", "midi"]    # from the list in docs/FIRMWARE-JSON.md
+install = "https://garyburton.github.io/cammy-fm1/install/"
+site = "https://garyburton.github.io/cammy-fm1/"
+screenshot = "docs/img/screen-main.png"   # for the hubs' cards: a square PNG, at least 240 x 240

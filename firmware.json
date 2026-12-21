@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "cammy",
+  "name": "cammy-fm1",
+  "author": "Gary Burton",
+  "license": "MPL-2.0",
+  "tagline": "Generative square-LFO MIDI controller for the M-VAVE FM-1",
+  "description": "MIDI controller for generative sequences: two square-wave LFOs summed into a CV, quantised to a selectable scale, with a gate trigger derived from the positive CV. Sends note/gate over USB-MIDI.",
+  "tags": ["controller", "generative", "midi"],
+  "install": "https://garyburton.github.io/cammy-fm1/install/",
+  "site": "https://garyburton.github.io/cammy-fm1/",
+  "source": "https://github.com/garyburton/cammy-fm1",
+  "screenshot": "docs/img/screen-main.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "velocity", "pressure", "screen-reader", "companion"]
+  },
+  "credits": "Built on fm1-base (Charles Vestal); square-LFO generative CV controller."
+}

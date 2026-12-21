@@ -1,0 +1,8 @@
+app/build/
+app/web/words/
+*.fwsc
+base/.venv/
+base/.toolchain/
+.DS_Store
+__pycache__/
+*.pyc
