@@ -3,7 +3,26 @@ name = "CAMMY"
 id_prefix = "FM-1_44"          # verify against Firmware Hub before first public release
 usb_manufacturer = "cammy-fm1"
 usb_product = "CAMMY FM-1"
-o2 = []                        # pure C for v1; add -O2 units later if DSP grows
+o2 = [
+  "mi/gm_braids_bridge.cc",
+  "mi/fm1_braids.cc",
+  "mi/braids/analog_oscillator.cc",
+  "mi/braids/digital_oscillator.cc",
+  "mi/braids/macro_oscillator.cc",
+  "mi/braids/resources.cc",
+  "mi/stmlib/utils/random.cc",
+]
+o2_cflags = [
+  "-std=c++11",
+  "-fno-exceptions",
+  "-fno-rtti",
+  "-fno-threadsafe-statics",
+  "-DTEST",
+  # shim FIRST so freestanding pi32v2 picks our inttypes/cstring (host also ok)
+  "-Iapp/mi/shim",
+  "-Iapp/mi",
+  "-Iapp/mi/shared",
+]
 words = "words.tsv"
 ble = false                    # v1: USB MIDI out only (BLE MIDI can come later)
 ble_central = false

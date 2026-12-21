@@ -5,6 +5,13 @@ expect run 1
 expect trig >0
 expect note >20
 expect scale 1
+expect synth 1
+tap EDIT
+wait 30
+expect synth 0
+tap EDIT
+wait 30
+expect synth 1
 turn SELECT 1
 wait 30
 expect scale 2

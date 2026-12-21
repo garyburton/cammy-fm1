@@ -1,16 +1,20 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Gary Burton */
 /* Cammy: two square-wave LFOs summed into a "CV", quantised to a selectable scale, with a gate trigger derived
- * from the positive CV. Sends note/gate over USB-MIDI as a generative controller. Part of the unity build
+ * from the positive CV. Sends note/gate over USB-MIDI as a generative controller. One Braids voice is the
+ * internal monitor (EDIT toggles it), fed the same note/gate. Part of the unity build
  * (device/unity.c, host/plat_host.c), after the platform: gfx.c and announce.c are in scope. */
+#define GM_BRAIDS 1
 #include "fastmath.h"
+#include "mi/gm_braids.h"
 
-#define SET_MAGIC 0x434D4D59u            /* "CMMY": the settings record; another magic loads defaults */
+#define SET_MAGIC 0x434D4D5Au            /* "CMMZ": the settings record; another magic loads defaults */
 typedef struct {
     uint32_t magic;
     int8_t octave;                       /* base octave offset, -2 .. +2 */
     uint8_t scale;                       /* index into SCALE_NAME */
     uint8_t run;                         /* 1: LFOs running (PLAY) */
+    uint8_t synth;                       /* 1: internal Braids monitor on (EDIT) */
     uint8_t rsv[1];
 } settings_t;
 static settings_t set;
@@ -94,12 +98,22 @@ static void engine_reset(void)
     gate_now = 0;
 }
 
+/* the internal monitor: one Braids voice rendered into these, gated by a simple amp envelope */
+static float mon_l[APP_BLOCK], mon_r[APP_BLOCK];
+static float amp;
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i;
     float sr = 44100.0f;
     float gain = (float)master_q12 / 4096.0f;
     int32_t prev_gate = (int32_t)gate_now;
+    for (i = 0; i < n; i++) {
+        mon_l[i] = 0.0f;
+        mon_r[i] = 0.0f;
+    }
+    if (set.synth)
+        gm_braids_render(0, mon_l, mon_r, (int)n);
     for (i = 0; i < n; i++) {
         float cv, s;
         if (set.run) {
@@ -116,20 +130,18 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             trig_count++;
             /* note on over USB-MIDI (CIN 9 note-on, channel 0) */
             plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)cv_note << 16 | 100u << 24, TO_USB);
+            if (set.synth) {                                   /* and the internal voice */
+                gm_braids_set_midi_note(0, cv_note);
+                gm_braids_strike(0);
+            }
         } else if (!gate_now && prev_gate) {                   /* falling edge: note off */
             plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)cv_note << 16, TO_USB);
         }
         prev_gate = (int32_t)gate_now;
-        /* local monitor: a soft square at the quantised note while gated, so the device is audible */
-        s = 0.0f;
-        if (gate_now) {
-            static float mon_phase;
-            float inc = 440.0f * fm_exp2f((float)(cv_note - 69) / 12.0f) / sr;
-            mon_phase += inc;
-            if (mon_phase >= 1.0f)
-                mon_phase -= 1.0f;
-            s = (mon_phase < 0.5f ? 0.12f : -0.12f) * gain;
-        }
+        /* amp envelope on the monitor: ~3 ms up, ~60 ms down */
+        int g = (int)gate_now;
+        amp += ((g ? 1.0f : 0.0f) - amp) * (g ? 0.0076f : 0.0004f);
+        s = set.synth ? mon_l[i] * amp * 0.3f * gain : 0.0f;
         lr[2 * i] = (int32_t)(s * 8300000.0f);
         lr[2 * i + 1] = (int32_t)(s * 8300000.0f);
     }
@@ -148,6 +160,7 @@ static void settings_defaults(void)
     set.octave = 0;
     set.scale = 1;                           /* major */
     set.run = 1;
+    set.synth = 1;                           /* internal monitor on by default */
     lfo[0].rate = 2.0f;
     lfo[0].amount = 1.0f;
     lfo[1].rate = 3.0f;
@@ -157,7 +170,7 @@ static void settings_defaults(void)
 static void settings_load(void)
 {
     int loaded = plat_store_load(OBJ_SETTINGS, &set, sizeof set) == (int)sizeof set && set.magic == SET_MAGIC
-                 && set.octave >= -2 && set.octave <= 2 && set.scale < N_SCALES;
+                 && set.octave >= -2 && set.octave <= 2 && set.scale < N_SCALES && set.synth <= 1;
     if (!loaded)
         settings_defaults();          /* run defaults to 1 (running) */
 }
@@ -166,6 +179,9 @@ void app_init(void)
 {
     settings_load();
     engine_reset();
+    gm_braids_init(44100.0f);
+    gm_braids_voice_init(0);
+    gm_braids_set_pitched_shape(0, GM_BRAIDS_PLUCKED);   /* a pluck per trigger: the sequence's shape */
 }
 
 /* --------------------------------------------------------------------- UI --- */
@@ -277,6 +293,10 @@ static void input(void)
             set.run = (uint8_t)!set.run;
             set_dirty = 1;
             app_say("RUN", set.run ? "ON" : "OFF");
+        } else if (k == B_EDIT) {                              /* the internal Braids monitor */
+            set.synth = (uint8_t)!set.synth;
+            set_dirty = 1;
+            app_say("SYNTH", set.synth ? "ON" : "OFF");
         } else if (k == B_GLO) {
             engine_reset();
             app_say("PHASE", "RESET");
@@ -349,7 +369,7 @@ static void input(void)
     ui.keys = keys;
     ui.btn = btn;
     plat_glow(1);
-    plat_leds(btn | (set_dirty ? 1u << B_SAVE : 0u), keys);
+    plat_leds(btn | (set_dirty ? 1u << B_SAVE : 0u) | (set.synth ? 1u << B_EDIT : 0u), keys);
 }
 
 void app_input_only(void) { input(); }
@@ -433,11 +453,14 @@ static void draw(void)
     cv_text(8, 46, &FONT_XS, "GATE", C_GRAY);
     int g = (int)gate_now;
     cv_text(56, 46, &FONT_XS, g ? "HIGH" : "LOW", g ? C_HI : C_DIM);
+    cv_text(8, 66, &FONT_XS, "SYNTH", C_GRAY);
+    cv_text(56, 66, &FONT_XS, set.synth ? "ON" : "OFF", set.synth ? C_HI : C_DIM);
     int i;
     for (i = 0; i < NE; i++) {
         int32_t x = 120 + (int32_t)(i % 4u) * 30, y2 = 6 + (int32_t)(i / 4u) * 30;
+        static const char *const ENC_SHORT[NE] = {"SEL", "ALG", "PRE", "K1", "K2", "K3", "K4"};
         int lit = ui.turned_at[i] && now - ui.turned_at[i] < 300u;
-        cv_text(x, y2, &FONT_XS, ENC_NAME[i], lit ? C_HI : C_GRAY);
+        cv_text(x, y2, &FONT_XS, ENC_SHORT[i], lit ? C_HI : C_GRAY);
     }
     cv_blit(0, 140);
 }
@@ -497,6 +520,8 @@ int app_expect(const char *what, int *got)
         *got = set.octave;
     else if (!strcmp(what, "run"))
         *got = set.run;
+    else if (!strcmp(what, "synth"))
+        *got = set.synth;
     else if (!strcmp(what, "gate"))
         *got = (int)gate_now;
     else if (!strcmp(what, "note"))

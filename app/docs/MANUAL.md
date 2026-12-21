@@ -42,8 +42,8 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
   them. A dot marks each place where the sum crosses into positive — those are the triggers. The
   marker on the right edge is the CV right now.
 - **Scope row labels**: LFO1 and LFO2 rates in Hz, and the TRIG count since power-on.
-- **Bottom**: the SCALE in use, the OCTave offset, the GATE (HIGH while the CV is positive), and
-  the seven knob names. A knob's name lights for a moment after you turn it.
+- **Bottom**: the SCALE in use, the OCTave offset, the GATE (HIGH while the CV is positive), the
+  SYNTH state, and the seven knob names. A knob's name lights for a moment after you turn it.
 
 ---
 
@@ -59,9 +59,10 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 | PRESET | the base octave, -2 to +2 |
 | OCT- / OCT+ | the same base octave, by step |
 | PLAY | run or stop the LFOs |
+| EDIT | the internal synth on or off (its LED lit while on) |
 | GLO | reset both LFOs' phase |
 | SAVE | store the settings |
-| the keys | a local square monitor of the gated note |
+| the keys | light on the screen (sound comes from the internal synth or the MIDI out) |
 
 The CV spans two octaves of the chosen scale, from the base note. Where the summed CV sits picks
 the degree; the gate is the sign of the sum.
@@ -82,7 +83,9 @@ uses that: on each trigger a note-on (channel 1, velocity 100) with the quantise
 note-off when the CV falls back negative. Point your DAW or synth at the FM-1's MIDI port and it
 plays itself.
 
-The keys also sound a local monitor through the FM-1's output while the gate is high.
+To hear it without any hardware, turn the internal synth on with EDIT: one Braids voice (a pluck
+shape) takes the same note and gate as the MIDI out, through the FM-1's own output. EDIT toggles
+it; its LED is lit while it is on.
 
 ---
 

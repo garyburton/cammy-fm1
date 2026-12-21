@@ -2,6 +2,7 @@
 # url: https://garyburton.github.io/cammy-fm1/words/
 # Cammy's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
 CAMMY	cammy
+SYNTH	synth
 RUN	running
 STOP	stopped
 LFO1	L F O one
