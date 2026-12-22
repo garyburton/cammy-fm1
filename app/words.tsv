@@ -23,6 +23,8 @@ ANY	any
 UPPER	upper
 TOP	top
 SPRD	spread
+LFO	lfo
+PAIR	pair
 SELECT	select
 ALGO	algo
 PRESET	preset

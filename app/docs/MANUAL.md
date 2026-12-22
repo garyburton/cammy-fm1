@@ -59,6 +59,11 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 | SELECT | the scale: CHROM, MAJOR, MINOR, PENT |
 | ALGO | the gate rule: ANY, UPPER or TOP (see below) |
 | PRESET | the note spread: 0–3 extra octaves scattered per trigger (see below) |
+| K1 / K2 | the selected LFO pair's A: rate / amount |
+| K3 / K4 | the selected LFO pair's B: rate / amount |
+| LFO | add an LFO (up to 8) |
+| FX | remove an LFO (down to 1) |
+| SEL | cycle the LFO pair the K knobs edit |
 | OCT- / OCT+ | the base octave, -2 to +2 |
 | PLAY | run or stop the LFOs |
 | EDIT | the internal synth on or off (its LED lit while on) |
@@ -80,6 +85,11 @@ the sequence can sound like a couple of notes on repeat. The **spread** (PRESET,
 each trigger over that many extra octaves at random, so repeated triggers land on different
 notes and the range opens up. 0 is the plain four-pitch behaviour; OCT- / OCT+ move the whole
 range's base.
+
+More LFOs make it more interesting: each extra square adds another summed level, so more pitches.
+**LFO** adds one (up to 8), **FX** removes one (down to 1). The K knobs edit one pair at a time —
+**SEL** cycles which pair (1-2, 3-4, 5-6, 7-8); the scope draws the selected pair's two LFOs as
+thin traces under the summed CV, and the top row shows the pair's rates and the current page.
 
 ---
 

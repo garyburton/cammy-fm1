@@ -65,7 +65,8 @@ Verify the engine on the host simulator:
 
 ## Status
 
-v0.3 — two 0–5 V square LFOs → 0–10 V sum → scale quantise → upper-half gate → USB-MIDI notes,
-plus one internal Braids pluck voice (EDIT). Host + web + device builds verified. Not yet flashed.
+v0.6 — up to 8 square LFOs (LFO adds, FX removes) summed to a CV, scale-quantised, gate on ALGO
+(ANY/UPPER/TOP), note spread on PRESET, pair paging on SEL, USB-MIDI notes, plus one internal
+Braids pluck voice (EDIT). Host + web + device builds verified. Not yet flashed.
 
 Built on fm1-base (Charles Vestal) and felucca-bsp. MPL-2.0.
