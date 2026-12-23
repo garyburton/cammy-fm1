@@ -1,60 +1,149 @@
-# Cammy in the host simulator: the engine, the controls, saving.
+# Cameron's Sequencer in the host simulator: the engine, the controls, saving.
 #   cammy/build/host/cammy_host cammy/tests/basic.txt cammy/build/host
 wait 600
+expect run 0
+expect scale 661
+expect bpm 110
+expect range 4
+expect poly 0
+expect lfo0rate 8
+expect lfo0amount 4
+expect lfo1rate 4
+expect lfo1amount 9
+expect lfo2rate 2
+expect lfo2amount 7
+expect lfo3rate 6
+expect lfo3amount 5
+# play: ticks advance, notes fire in the scale
+tap PLAY
+wait 30
 expect run 1
+wait 2000
 expect trig >0
 expect note >20
-expect scale 1
-expect synth 1
-tap EDIT
+expect tick >100
+# tempo: SELECT up 10
+turn SELECT 10
 wait 30
-expect synth 0
-tap EDIT
+expect bpm 120
+# range: ALGO down 2
+turn ALGO -2
 wait 30
-expect synth 1
-expect gmode 1
-turn ALGO 1
+expect range 2
+# poly: ARP toggles
+tap ARP
 wait 30
-expect gmode 2
-turn ALGO 1
+expect poly 1
+tap ARP
 wait 30
-expect gmode 0
-turn ALGO 1
+expect poly 0
+# the K knobs edit pair 1-2: rate and amount
+turn K1 1
 wait 30
-expect gmode 1
-turn PRESET 1
+expect lfo0rate 9
+turn K2 -2
 wait 30
-expect spread 3
-turn PRESET -3
-wait 30
-expect spread 0
-turn PRESET 2
-wait 30
-expect spread 2
-tap LFO
-wait 30
-expect nlfo 3
+expect lfo0amount 2
+# SEL pages to pair 3-4: K1/K2 now edit LFO 3
 tap SEL
 wait 30
 expect page 1
-tap FX
+turn K1 1
 wait 30
-expect nlfo 2
+expect lfo2rate 3
+tap SEL
+wait 30
 expect page 0
-turn SELECT 1
+# LFO toggles sync of pair A: free Hz knob
+tap LFO
 wait 30
-expect scale 2
-tap OCT+
+expect lfo0sync 0
+turn K1 3
 wait 30
-expect octave 1
-expect dirty 1
+expect lfo0hz 23
+tap LFO
+wait 30
+expect lfo0sync 1
+# ENV page: K1 attack, K2 release, K3 range, K4 tempo
+tap ENV
+wait 30
+expect envpage 1
+turn K1 5
+wait 30
+expect enva 5
+turn K2 3
+wait 30
+expect envr 10
+turn K3 1
+wait 30
+expect range 3
+turn K4 5
+wait 30
+expect bpm 125
+tap ENV
+wait 30
+expect envpage 0
+# scale presets: PRESET cycles PENT -> MAJOR
+turn PRESET 1
+wait 30
+expect scale 2741
+turn PRESET -1
+wait 30
+expect scale 661
+# keys while playing: pending transpose (key 0 = F3 = F)
+tapkey 0
+wait 30
+expect pending 5
+wait 2500
+expect transpose 5
+tap HOME
+wait 30
+expect pending 0
+# long release: tails overlap, voices sound together
+tap ENV
+wait 30
+turn K2 10
+wait 30
+expect envr 20
+tap ENV
+wait 30
+wait 300
+expect voices >0
+# stop: notes off, voices fade and clear
+tap PLAY
+wait 30
+expect run 0
+wait 400
+expect voices 0
+# keys while stopped: toggle a pitch class (F = bit 5)
+tapkey 0
+wait 30
+expect scale 693
+tapkey 0
+wait 30
+expect scale 661
+# save, reboot, settings persist
 tap SAVE
 wait 30
 expect dirty 0
-expect store_writes 1
-tap PLAY
-wait 200
+reboot
+wait 600
+expect scale 661
+expect bpm 125
+expect range 3
+expect enva 5
+expect envr 20
+expect lfo0rate 9
+expect lfo0amount 2
 expect run 0
+# GLO restarts the sequence
+tap PLAY
+wait 1000
+expect tick >50
 tap GLO
 wait 30
-shot basic.png
+expect tick <20
+expect run 1
+tap PLAY
+wait 30
+expect run 0

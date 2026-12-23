@@ -1,12 +1,19 @@
-# Cammy's manual screenshots (cammy/docs/img):
-#   cammy/build/host/cammy_host cammy/tests/screens.txt cammy/docs/img
-wait 400
-shot screen-ready.png
-turn K1 2
-turn K4 -1
+# Cammy's manual screenshots (cammy/app/docs/img):
+#   cammy/build/host/cammy_host cammy/tests/screens.txt cammy/app/docs/img
 wait 600
+shot screen-ready.png
+tap PLAY
+wait 1500
 shot screen-playing.png
-turn SELECT 1
-tap SAVE
+shot screen-main.png
+tap ENV
+turn K1 5
+turn K2 3
 wait 30
 shot screen-settings.png
+tap ENV
+tap SEL
+wait 30
+shot screen-pair2.png
+tap SAVE
+wait 30

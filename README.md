@@ -1,47 +1,49 @@
 # cammy-fm1
 
-A **generative MIDI controller** for the [M-VAVE FM-1](https://www.m-vave.com), built on
+**Cameron's Sequencer** for the [M-VAVE FM-1](https://www.m-vave.com), built on
 [fm1-base](https://github.com/charlesvestal/fm1-base) — the same toolchain as
-[gmachine-fm1](https://github.com/garyburton/gmachine-fm1).
+[gmachine-fm1](https://github.com/garyburton/gmachine-fm1). A port of the browser app
+(`Camerons Sequencer.html`); the assessment and mapping live in [docs/PORT.md](docs/PORT.md).
 
 ## The idea
 
-Two **square-wave LFOs** sit at **0–5 V** each and sum to **0–10 V** — that sum is the **CV**. The
-CV is **quantised to a selectable scale** to pick a pitch, and a **gate trigger** is derived from
-the sum's position: while it is in the **upper half of its range** a note fires; when it falls
-back, the note ends. The result is a self-playing, generative sequence you can steer with the
-panel, sent out as **USB-MIDI** note/gate to a DAW or synth — or heard straight off the FM-1
-through one internal Braids voice (EDIT).
+Four **square-wave LFOs** — Smudge, Hamish, Digby, Doris — each **Sync** (a cycle of 2–64 sixteenth
+steps) or **Free** (0.05–12 Hz), with an amount of 0–12 semitones. Their running total gives five
+layers (ground, then after each LFO); each layer is **quantised to your scale** over **1–5 octaves**.
+**Mono** plays the total; **Poly** plays every layer. Only **new notes fire**, and a pending
+transpose (the keys while playing) lands on the next new note.
 
 ```
-LFO1 (square) ─┐
-               ├─ sum ──► CV ──► quantise(scale) ──► note
-LFO2 (square) ─┘         │
-                         └─ sum in upper half ──► gate trigger (note on) / else (note off)
+LFO1 ─┐
+LFO2 ─┤            ┌─ layer 1 ─┐
+LFO3 ─┼─ running ──┼─ layer 2 ─┼─ quantise(scale) ─► notes (mono: the total)
+LFO4 ─┘   sums     ├─ layer 3 ─┤                     │
+                   └─ total ───┘                     └─► USB-MIDI + the internal synth
 ```
 
-The screen shows the two square traces and their summed CV as a scope, with a trigger dot on each
-positive plateau — the same picture as the original sketch.
+Each note is one **attack–release envelope** (no sustain) with four timbres — a sine bleep, a
+vibrato'd 25% pulse, triangle, saw — an octave up. Notes go out as **USB-MIDI** note-on/off to a
+DAW or synth, and sound through the FM-1 itself (EDIT toggles the monitor).
+
+The screen shows the stepped layers as a scope with note dots and a playhead — the browser's
+picture.
 
 ## Controls
 
 | Control | Action |
 |---|---|
-| **K1 / K2** | LFO1 rate / amount |
-| **K3 / K4** | LFO2 rate / amount |
-| **SELECT** | scale (CHROM / MAJOR / MINOR / PENT) |
-| **PRESET** | base octave |
-| **OCT- / OCT+** | transpose |
-| **PLAY** | run / stop the LFOs |
-| **GLO** | reset LFO phase |
-| **SAVE** | store settings |
-| keys | local square monitor of the gated note |
-
-## MIDI
-
-The FM-1 has **no MIDI out jack** (the TRS port is in only), but it **sends MIDI over USB**
-(`plat_midi_send(pkt, TO_USB)`) and, when the firmware enables it, over **Bluetooth MIDI**. Cammy
-sends note-on / note-off over USB-MIDI on channel 1 as the gate fires.
+| **K1 / K2** | LFO A rate / amount (SEL pages pairs 1-2 / 3-4) |
+| **K3 / K4** | LFO B rate / amount |
+| **ENV** | K knobs become Attack / Release / Range / Tempo |
+| **SELECT** | tempo 40–220 |
+| **ALGO** | range 1–5 octaves |
+| **PRESET** | scale presets PENT / MAJOR / MINOR / CHROM |
+| **LFO / FX** | Sync ↔ Free for LFO A / B |
+| **ARP** | Mono ↔ Poly |
+| **PLAY / GLO** | run/stop · restart from the top |
+| **OCT- / OCT+ / HOME** | transpose (pending while playing) · home to C |
+| **EDIT / SAVE** | internal synth · store settings |
+| keys | stopped: edit the scale · playing: transpose |
 
 ## Build
 
@@ -50,23 +52,28 @@ Same as gmachine-fm1:
 ```bash
 git submodule update --init --recursive   # base/ → fm1-base, bsp/ → felucca-bsp
 base/tools/setup_toolchain.sh             # pinned JieLi + AC79 SDK
-source "$EMSDK/emsdk_env.sh"              # emscripten, for --host / --web
+source "$EMSDK/emsdk_env.sh"              # emscripten, for --web
 
 ./build.sh --host          # host simulator   → app/build/host/cammy_host
 ./build.sh --web           # browser emulator → app/build/emu/app.wasm
-./build.sh --release 0.1   # device package   → app/build/cammy-0.1.fwsc
+./build.sh --release 0.7   # device package   → app/build/cammy-0.7.fwsc
 ```
 
 Verify the engine on the host simulator:
 
 ```bash
-./app/build/host/cammy_host app/build/verify.txt
+./app/build/host/cammy_host app/tests/basic.txt app/build/host
 ```
+
+The engine is also checked tick-for-tick against the browser app's own JavaScript (mono, poly,
+free LFOs, scale/range changes): identical note sequences, onsets within the simulator's scheduling
+jitter. See docs/PORT.md.
 
 ## Status
 
-v0.6 — up to 8 square LFOs (LFO adds, FX removes) summed to a CV, scale-quantised, gate on ALGO
-(ANY/UPPER/TOP), note spread on PRESET, pair paging on SEL, USB-MIDI notes, plus one internal
-Braids pluck voice (EDIT). Host + web + device builds verified. Not yet flashed.
+v0.7 — Cameron's Sequencer: four sync/free square LFOs, five quantised layers, mono/poly,
+pending transpose, scale editing on the keys, four timbres on AR envelopes, USB-MIDI note/on-off,
+settings in flash. Host + web + device builds verified. Not yet flashed. The previous generative
+CV/gate design (v0.1–v0.6) is in git history, tag `pre-cameron-port`.
 
 Built on fm1-base (Charles Vestal) and felucca-bsp. MPL-2.0.

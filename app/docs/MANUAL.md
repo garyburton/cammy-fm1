@@ -1,11 +1,13 @@
 # CAMMY
 
-CAMMY is a generative MIDI controller for the M-VAVE FM-1. Two square-wave LFOs are summed into a
-CV; the CV is quantised to a selectable scale to pick a pitch, and the gate fires while the CV is
-positive. Note and gate go out over USB-MIDI, so CAMMY can play your DAW or synth on its own — or
-you can steer the LFOs live and shape the sequence as it runs.
+CAMMY is **Cameron's Sequencer** on the M-VAVE FM-1 — a playable, self-running step sequencer
+ported from the browser app. Four square-wave LFOs (Smudge, Hamish, Digby, Doris) sum into five
+layers; each layer is quantised to your scale over 1–5 octaves. Mono plays the total, Poly plays
+every layer. Only new notes fire, so the sequence breathes instead of stuttering. Notes go out
+over USB-MIDI to your DAW or synth, and four timbres on an attack–release envelope sound them an
+octave up through the FM-1 itself.
 
-![CAMMY at rest: the name and RUN at the top, the scope with the two square LFOs and their summed CV, then SCALE, OCT, GATE and the knob names](img/screen-ready.png "CAMMY at rest")
+![CAMMY running: the stepped scope with note dots and the playhead, the LFO pair and scale below](img/screen-playing.png "CAMMY on the FM-1's screen")
 
 ---
 
@@ -14,9 +16,10 @@ you can steer the LFOs live and shape the sequence as it runs.
 1. Install
 2. The screen
 3. Controls
-4. Saving
-5. MIDI
-6. Troubleshooting
+4. The engine
+5. Saving
+6. MIDI and sound
+7. Troubleshooting
 
 ---
 
@@ -37,14 +40,13 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 
 ## 2. The screen
 
-- **Top row**: the name, RUN or STOP, and the note the gate is holding (or will fire next).
-- **The scope**: the two square LFOs (amber LFO1, white LFO2), each sitting 0–5 V, and their summed
-  0–10 V CV stepping between them; 0 V is the bottom line. A dot marks each place where the sum
-  enters the upper half of its own range — those are the triggers. The marker on the right edge is
-  the CV right now.
-- **Scope row labels**: LFO1 and LFO2 rates in Hz, and the TRIG count since power-on.
-- **Bottom**: the SCALE in use, the OCTave offset, the GATE rule and its state (HIGH/LOW), the
-  SYNTH state, and the seven knob names. A knob's name lights for a moment after you turn it.
+- **Top row**: the name, RUN or STOP, the tempo, and the last note fired.
+- **The scope**: the next 32 sixteenths as stepped waves. The bright trace is the total (the note
+  Mono plays); in Poly the three layer traces sit under it. A white dot marks each new note; the
+  amber line is the playhead. MONO/POLY, RANGE and the TRIG count label the strip.
+- **Bottom**: the LFO pair the K knobs edit (name, rate in steps or Hz, amount %), the PAIR page,
+  the SCALE, the TRANSpose, SYNTH on/off, and the seven knob names. A knob's name lights for a
+  moment after you turn it. With ENV on, the strip shows Attack, Release, Range and Tempo instead.
 
 ---
 
@@ -52,71 +54,80 @@ firmware back. For details, see felucca-bsp's `tools/fm1_rescue.sh`.
 
 | Control | What it does |
 | --- | --- |
-| K1 | LFO1 rate, 0.1–20.0 Hz |
-| K2 | LFO1 amount, 0–100% |
-| K3 | LFO2 rate, 0.1–20.0 Hz |
-| K4 | LFO2 amount, 0–100% |
-| SELECT | the scale: CHROM, MAJOR, MINOR, PENT |
-| ALGO | the gate rule: ANY, UPPER or TOP (see below) |
-| PRESET | the note spread: 0–3 extra octaves scattered per trigger (see below) |
-| K1 / K2 | the selected LFO pair's A: rate / amount |
-| K3 / K4 | the selected LFO pair's B: rate / amount |
-| LFO | add an LFO (up to 8) |
-| FX | remove an LFO (down to 1) |
-| SEL | cycle the LFO pair the K knobs edit |
-| OCT- / OCT+ | the base octave, -2 to +2 |
-| PLAY | run or stop the LFOs |
+| K1 / K2 | LFO A rate / amount |
+| K3 / K4 | LFO B rate / amount |
+| SEL | page the K knobs: pair 1-2 (Smudge/Hamish) or 3-4 (Digby/Doris) |
+| ENV | the K knobs become Attack / Release / Range / Tempo |
+| SELECT | tempo, 40–220 BPM |
+| ALGO | range, 1–5 octaves (the whole stack spans it) |
+| PRESET | scale presets: PENT, MAJOR, MINOR, CHROM |
+| LFO / FX | LFO A / B of the page: Sync ↔ Free |
+| ARP | Mono ↔ Poly |
+| PLAY | run or stop (starting resets the sequence and the transpose) |
+| GLO | restart the sequence from the top |
 | EDIT | the internal synth on or off (its LED lit while on) |
-| GLO | reset both LFOs' phase |
+| OCT- / OCT+ | transpose down / up a semitone (while playing) |
+| HOME | transpose home to C |
 | SAVE | store the settings |
-| the keys | light on the screen (sound comes from the internal synth or the MIDI out) |
+| the keys | **stopped**: toggle that note in the scale (every octave at once); **playing**: transpose the whole scale to that note, taking effect on the next new note |
 
-The CV is the two 0–5 V squares summed, 0–10 V, spanning two octaves of the chosen scale from the
-base note. Where the summed CV sits picks the degree. The gate rule is on ALGO:
-
-- **ANY** — either LFO high. The loosest gate; long notes.
-- **UPPER** — the sum in the upper half of its own range. With the amounts equal that is the
-  both-high plateau; once the amounts differ, the louder LFO's high counts too. (This is also the
-  old bipolar zero-cross rule, same thing seen from the other side.)
-- **TOP** — both LFOs high, the sketch's dots. The strictest gate; short notes.
-
-Two square waves only make four summed levels, so on their own the CV picks just four pitches and
-the sequence can sound like a couple of notes on repeat. The **spread** (PRESET, 0–3) scatters
-each trigger over that many extra octaves at random, so repeated triggers land on different
-notes and the range opens up. 0 is the plain four-pitch behaviour; OCT- / OCT+ move the whole
-range's base.
-
-More LFOs make it more interesting: each extra square adds another summed level, so more pitches.
-**LFO** adds one (up to 8), **FX** removes one (down to 1). The K knobs edit one pair at a time —
-**SEL** cycles which pair (1-2, 3-4, 5-6, 7-8); the scope draws the selected pair's two LFOs as
-thin traces under the summed CV, and the top row shows the pair's rates and the current page.
+A rate is **Sync** — the LFO's cycle length in 16th steps (64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2),
+low for the first half of the cycle then high — or **Free**, 0.05–12 Hz, running on its own clock.
+Amount is 0–100% of that LFO's 12 semitones.
 
 ---
 
-## 4. Saving
+## 4. The engine
+
+The four amounts sum; the running total after each LFO gives five layers (ground, then after LFO
+1–4). Each layer becomes `quantise(C1 + round(sum × range / 4)) + transpose`. Quantise walks
+outward from the raw pitch, taking the first note in your scale. The scale is yours: the keys
+toggle pitch classes while stopped (at least one stays), PRESET jumps to a preset, and anything
+else reads CUSTOM.
+
+Only **new** notes fire — a note that stays in the layers sounds no retrigger. While playing, a
+key (or OCT- / OCT+) sets a *pending* transpose that lands on the next new note; C is home.
+
+Each note is one attack–release envelope, no sustain, so nothing can drone. Attack and Release
+are 5 ms–3 s (ENV page, K1/K2). Mono stacks all four timbres on the one note; Poly gives each
+layer's note its own timbre:
+
+| LFO | Timbre | Character |
+| --- | --- | --- |
+| Smudge | sine | a high, hard, very short bleep (an octave up again) |
+| Hamish | 25% pulse | a thin, reedy toy keyboard, with a 6 Hz vibrato |
+| Digby | triangle | plain and round |
+| Doris | sawtooth | the buzzy one, quieter |
+
+Everything sounds an octave up so small speakers can play it. The port's engine is verified
+tick-for-tick against the browser app (see `docs/PORT.md`).
+
+---
+
+## 5. Saving
 
 Changes mark SAVE lit. Press SAVE to store them; they come back at the next power-on. The saved
 settings can also be kept as a file by the companion services.
 
 ---
 
-## 5. MIDI
+## 6. MIDI and sound
 
 The FM-1 has no MIDI out jack — the TRS port is in only — but it sends MIDI over USB, and CAMMY
-uses that: on each trigger a note-on (channel 1, velocity 100) with the quantised pitch, and a
-note-off when the CV falls back negative. Point your DAW or synth at the FM-1's MIDI port and it
-plays itself.
+uses that: a note-on (channel 1, velocity 100) when a note fires, a note-off when it leaves the
+layers or on Stop. Point your DAW or synth at the FM-1's MIDI port and it plays itself.
 
-To hear it without any hardware, turn the internal synth on with EDIT: one Braids voice (a pluck
-shape) takes the same note and gate as the MIDI out, through the FM-1's own output. EDIT toggles
-it; its LED is lit while it is on.
+To hear it without any hardware, the internal synth is on by default (EDIT toggles it): the four
+timbres render through the FM-1's own output, with a soft limiter taming overlapping tails. Stop
+fades everything out, tails included.
 
 ---
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
-- **No notes out**: check RUN is lit in the top row, and that your DAW is listening on the FM-1's
+- **No notes out**: check RUN in the top row, and that your DAW is listening on the FM-1's
   USB-MIDI port.
-- **Nothing moves**: GLO resets the phase; if the LFOs are at amount 0 the sum never leaves zero,
-  so raise K2/K4.
-- **The sequence is too fast or slow**: the rates are in Hz on the scope row; K1/K3 step by 0.25.
+- **One note on repeat**: raise the amounts (K2/K4) or open the RANGE (ALGO) — with everything at
+  amount 0 the sum never leaves the ground note.
+- **Too fast or slow**: SELECT sets the tempo; Sync rates are in 16th steps, so they follow it.
+- **A note you don't want**: stop, and tap its key to take it out of the scale.

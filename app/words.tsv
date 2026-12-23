@@ -2,29 +2,56 @@
 # url: https://garyburton.github.io/cammy-fm1/words/
 # Cammy's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
 CAMMY	cammy
-SYNTH	synth
 RUN	running
 STOP	stopped
-LFO1	L F O one
-LFO2	L F O two
-RATE	rate
-AMT	amount
-SCALE	scale
-OCT	octave
-GATE	gate
-HIGH	high
-LOW	low
+BPM	tempo
+MONO	mono
+POLY	poly
+RANGE	range
 TRIG	triggers
-CHROM	chromatic
+SMUDGE	smudge
+HAMISH	hamish
+DIGBY	digby
+DORIS	doris
+ST	steps
+HZ	hertz
+PAIR	pair
+SCALE	scale
+PENT	pentatonic
 MAJOR	major
 MINOR	minor
-PENT	pentatonic
-ANY	any
-UPPER	upper
-TOP	top
-SPRD	spread
+CHROM	chromatic
+CUSTOM	custom
+TRANS	transpose
+SYNTH	synth
+ON	on
+OFF	off
+ENV	envelope
+OUT	output
 LFO	lfo
-PAIR	pair
+LFOS	lfos
+ATTACK	attack
+RELEASE	release
+TEMPO	tempo
+RATE	rate
+AMOUNT	amount
+MODE	mode
+KNOBS	knobs
+OUTPUT	output
+SYNC	synced
+FREE	free
+PHASE	phase
+RESET	reset
+SAVED	saved
+SAVE	save
+FAILED	failed
+TRANSPOSE	transpose
+WHILE	while
+PLAYING	playing
+C	C
+SEL	select
+ALG	algo
+PRE	preset
 SELECT	select
 ALGO	algo
 PRESET	preset
@@ -32,3 +59,15 @@ K1	knob 1
 K2	knob 2
 K3	knob 3
 K4	knob 4
+FX	F X
+EDIT	edit
+GLO	glow
+HOME	home
+ARP	arp
+SEQ	seq
+REC	rec
+OCT-	octave down
+OCT+	octave up
+BUTTON	button
+ms	milliseconds
+s	seconds

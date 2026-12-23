@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Gary Burton */
-/* Cammy: a generative square-LFO MIDI controller for the M-VAVE FM-1.
+/* Cammy: Cameron's Sequencer on the M-VAVE FM-1 (docs/PORT.md).
  * This header is the app's half of the contract with the platform (device/unity.c, host/plat_host.c). */
 #pragma once
 #include <stdint.h>
 #include "plat.h"
 
 #define APP_NAME "CAMMY"
-#define APP_SPLASH_RGB RGB(242, 120, 72)
+#define APP_SPLASH_RGB RGB(255, 210, 63)     /* the browser app's gorse yellow */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
 
